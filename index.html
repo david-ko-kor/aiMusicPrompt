@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="ko">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>나만의 AI 노래 프롬프트 만들기</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --ink: #1d2433;
+      --muted: #647086;
+      --line: #d9e0ea;
+      --panel: #ffffff;
+      --blue: #2f6fed;
+      --blue-soft: #e8f0ff;
+      --green: #21845a;
+      --green-soft: #e8f7ef;
+      --pink: #cc4778;
+      --pink-soft: #fdeaf2;
+      --orange: #b45f06;
+      --orange-soft: #fff1dc;
+      --shadow: 0 12px 30px rgba(29, 36, 51, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Apple SD Gothic Neo, Pretendard, Noto Sans KR, system-ui, sans-serif;
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--blue);
+      border-bottom: 1px solid var(--line);
+      padding: 22px 28px;
+      color: #fff;
+      height: 150px;
+    }
+
+    h1 {
+      margin: 20;
+      font-size: clamp(28px, 4vw, 44px);
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
+      gap: 20px;
+      padding: 20px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    section,
+    aside {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .builder {
+      padding: 18px;
+    }
+
+    .step {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .step:first-child {
+      padding-top: 0;
+    }
+
+    .step:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .step-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 12px;
+      font-size: 25px;
+    }
+
+    .badge {
+      display: inline-grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: var(--blue);
+      color: white;
+      font-size: 20px;
+      flex: 0 0 auto;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    input {
+      width: 100%;
+      min-height: 58px;
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font: inherit;
+      font-size: 22px;
+      background: #fbfcff;
+      color: var(--ink);
+    }
+
+    input:focus {
+      outline: 4px solid var(--blue-soft);
+      border-color: var(--blue);
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    button {
+      min-height: 62px;
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 21px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      border-color: #9cafc9;
+    }
+
+    button[aria-pressed="true"] {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: #16449a;
+      box-shadow: inset 0 0 0 2px rgba(47, 111, 237, 0.15);
+    }
+
+    .topic button[aria-pressed="true"] {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: #16449a;
+    }
+
+    .mood button[aria-pressed="true"] {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: #16449a;
+    }
+
+    .chorus button[aria-pressed="true"] {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: #16449a;
+    }
+
+    .result {
+      position: sticky;
+      top: 16px;
+      align-self: start;
+      padding: 18px;
+    }
+
+    .result h2 {
+      margin: 0 0 12px;
+      font-size: 28px;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .summary-item {
+      min-height: 50px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fbfcff;
+    }
+
+    .summary-item strong {
+      display: block;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .summary-item span {
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 480px;
+      resize: vertical;
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 16px;
+      line-height: 1.55;
+      color: var(--ink);
+      background: #fbfcff;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .primary {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+
+    .secondary {
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .notice {
+      margin-top: 12px;
+      min-height: 24px;
+      color: var(--green);
+      font-weight: 900;
+      font-size: 17px;
+    }
+
+    @media (max-width: 980px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .result {
+        position: static;
+      }
+    }
+
+    @media (max-width: 680px) {
+
+      header,
+      main {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .input-grid,
+      .choices,
+      .summary,
+      .actions {
+        grid-template-columns: 1fr;
+      }
+
+      .step-title {
+        font-size: 22px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header style="text-align: center;">
+    <h1>청원학교 AI 노래 프롬프트</h1>
+
+  </header>
+
+  <main>
+    <section class="builder" aria-label="프롬프트 만들기">
+      <div class="step">
+        <h2 class="step-title"><span class="badge">1</span>나는 누구인가요?</h2>
+        <div class="input-grid">
+          <label>
+            정확한 개인정보는 적지않습니다(별명, 닉네임 등)
+            <input id="studentName" type="text" autocomplete="off" placeholder="예: 고래미">
+          </label>
+          <label>
+            좋아하는 것
+            <input id="favoriteThing" type="text" autocomplete="off" placeholder="예: 마트가격 비교하기">
+          </label>
+        </div>
+      </div>
+
+      <div class="step topic">
+        <h2 class="step-title"><span class="badge">2</span>노래 주제를 골라요</h2>
+        <div class="choices" data-group="topic">
+          <button type="button" data-value="나를 소개하는 노래">나를 소개하는 노래</button>
+          <button type="button" data-value="내가 좋아하는 것 노래">내가 좋아하는것</button>
+          <button type="button" data-value="나의 꿈 노래">나의 꿈 노래</button>
+          <button type="button" data-value="친구와 함께하는 노래">친구와 함께하는 노래</button>
+          <button type="button" data-value="오늘 수업을 기억하는 노래">사랑노래</button>
+          <button type="button" data-value="힘을 내는 응원 노래">이별노래</button>
+        </div>
+      </div>
+
+      <div class="step style">
+        <h2 class="step-title"><span class="badge">3</span>노래 스타일을 골라요</h2>
+        <div class="choices" data-group="style">
+          <button type="button" data-value="K-POP">K-POP</button>
+          <button type="button" data-value="힙합">힙합</button>
+          <button type="button" data-value="발라드">발라드</button>
+          <button type="button" data-value="트로트">트로트</button>
+          <button type="button" data-value="댄스">댄스</button>
+          <button type="button" data-value="동요처럼 쉬운 노래">쉬운 노래</button>
+        </div>
+      </div>
+
+      <div class="step mood">
+        <h2 class="step-title"><span class="badge">4</span>노래 느낌을 골라요</h2>
+        <div class="choices" data-group="mood">
+          <button type="button" data-value="신나는 느낌">신나는</button>
+          <button type="button" data-value="밝은 느낌">밝은</button>
+          <button type="button" data-value="멋있는 느낌">멋있는</button>
+          <button type="button" data-value="귀여운 느낌">귀여운</button>
+          <button type="button" data-value="감동적인 느낌">감동적인</button>
+          <button type="button" data-value="차분한 느낌">차분한</button>
+        </div>
+      </div>
+
+      <div class="step chorus">
+        <h2 class="step-title"><span class="badge">5</span>후렴 말을 골라요</h2>
+        <div class="choices" data-group="chorus">
+          <button type="button" data-value="나는 할 수 있어">나는 할 수 있어</button>
+          <button type="button" data-value="나는 멋져">나는 멋져</button>
+          <button type="button" data-value="기분 좋아">기분 좋아</button>
+          <button type="button" data-value="함께 가자">너를 그리워해</button>
+          <button type="button" data-value="빛나는 나">사랑해 사랑해</button>
+          <button type="button" data-value="포기하지 않아">포기하지 않아</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="result" aria-label="완성된 프롬프트">
+      <h2>완성된 프롬프트</h2>
+      <div class="summary" aria-label="선택한 내용">
+        <div class="summary-item"><strong>이름</strong><span id="nameSummary">민수</span></div>
+        <div class="summary-item"><strong>좋아하는 것</strong><span id="favoriteSummary">축구</span></div>
+        <div class="summary-item"><strong>주제</strong><span id="topicSummary">나를 소개하는 노래</span></div>
+        <div class="summary-item"><strong>스타일</strong><span id="styleSummary">K-POP</span></div>
+        <div class="summary-item"><strong>느낌</strong><span id="moodSummary">신나는 느낌</span></div>
+        <div class="summary-item"><strong>후렴</strong><span id="chorusSummary">나는 할 수 있어</span></div>
+      </div>
+      <textarea id="promptOutput" readonly></textarea>
+      <div class="actions">
+        <button class="primary" id="copyButton" type="button">복사하기</button>
+        <button class="secondary" id="resetButton" type="button">처음으로</button>
+      </div>
+      <div class="notice" id="notice" role="status" aria-live="polite"></div>
+    </aside>
+  </main>
+
+  <script>
+    const state = {
+      studentName: '민수',
+      favoriteThing: '축구',
+      topic: '나를 소개하는 노래',
+      style: 'K-POP',
+      mood: '신나는 느낌',
+      chorus: '나는 할 수 있어'
+    };
+
+    const defaults = { ...state };
+    const nameInput = document.querySelector('#studentName');
+    const favoriteInput = document.querySelector('#favoriteThing');
+    const promptOutput = document.querySelector('#promptOutput');
+    const notice = document.querySelector('#notice');
+
+    function safeText(value, fallback) {
+      const trimmed = value.trim();
+      return trimmed || fallback;
+    }
+
+    function buildPrompt() {
+      return `고등학교 1학년 학생이 쉽게 따라 부를 수 있는 한국어 노래를 만들어주세요.
+
+노래 주제: ${state.topic}
+노래 스타일: ${state.style}
+노래 느낌: ${state.mood}
+노래 길이: 약 1분
+
+학생 이름: ${state.studentName}
+좋아하는 것: ${state.favoriteThing}
+후렴 반복 문장: ${state.chorus}
+
+가사는 짧고 쉬운 문장으로 만들어주세요.
+같은 말을 반복해서 따라 부르기 쉽게 만들어주세요.
+어려운 단어는 사용하지 말아주세요.
+밝고 긍정적인 노래로 만들어주세요.
+목소리는 또렷하고 친근한 느낌이면 좋습니다.
+
+노래 구조:
+[1절]
+짧은 4줄
+
+[후렴]
+"${state.chorus}"를 넣은 반복 4줄
+
+[2절]
+"${state.favoriteThing}"가 들어간 짧은 4줄
+
+[후렴]
+"${state.chorus}"를 넣은 반복 4줄`;
+    }
+
+    function updateButtonStates(groupName) {
+      document.querySelectorAll(`[data-group="${groupName}"] button`).forEach((button) => {
+        const isSelected = button.dataset.value === state[groupName];
+        button.setAttribute('aria-pressed', String(isSelected));
+      });
+    }
+
+    function render() {
+      document.querySelector('#nameSummary').textContent = state.studentName;
+      document.querySelector('#favoriteSummary').textContent = state.favoriteThing;
+      document.querySelector('#topicSummary').textContent = state.topic;
+      document.querySelector('#styleSummary').textContent = state.style;
+      document.querySelector('#moodSummary').textContent = state.mood;
+      document.querySelector('#chorusSummary').textContent = state.chorus;
+      promptOutput.value = buildPrompt();
+      ['topic', 'style', 'mood', 'chorus'].forEach(updateButtonStates);
+    }
+
+    nameInput.addEventListener('input', (event) => {
+      state.studentName = safeText(event.target.value, defaults.studentName);
+      render();
+    });
+
+    favoriteInput.addEventListener('input', (event) => {
+      state.favoriteThing = safeText(event.target.value, defaults.favoriteThing);
+      render();
+    });
+
+    document.querySelectorAll('[data-group] button').forEach((button) => {
+      button.addEventListener('click', () => {
+        const group = button.closest('[data-group]').dataset.group;
+        state[group] = button.dataset.value;
+        notice.textContent = '';
+        render();
+      });
+    });
+
+    document.querySelector('#copyButton').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(promptOutput.value);
+        notice.textContent = '프롬프트를 복사했습니다.';
+      } catch (error) {
+        promptOutput.select();
+        document.execCommand('copy');
+        notice.textContent = '프롬프트를 복사했습니다.';
+      }
+    });
+
+    document.querySelector('#resetButton').addEventListener('click', () => {
+      Object.assign(state, defaults);
+      nameInput.value = '';
+      favoriteInput.value = '';
+      notice.textContent = '';
+      render();
+    });
+
+    render();
+  </script>
+</body>
+
+</html>
