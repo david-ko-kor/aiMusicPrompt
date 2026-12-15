@@ -297,8 +297,13 @@
     .card .where { margin: 0 0 10px; color: var(--muted); font-size: 16px; font-weight: 800; }
 
     .prompt-box {
-      min-height: 160px;
-      max-height: 300px;
+      display: block;
+      width: 100%;
+      min-height: 220px;
+      max-height: 420px;
+      resize: vertical;
+      font-family: inherit;
+      color: var(--ink);
       overflow: auto;
       white-space: pre-wrap;
       padding: 12px;
@@ -381,6 +386,10 @@
     #coverImg { display: block; width: 100%; max-width: 280px; margin: 8px auto 0; border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.2); }
     .dl { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-weight: 900; color: var(--purple-dark); cursor: pointer; }
     .dl[hidden], #songPlayer[hidden], #coverImg[hidden] { display: none; }
+    .edit-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
+    .edit-hint { color: var(--muted); font-size: 14px; font-weight: 800; }
+    .edit-row.edited .edit-hint { color: #c2185b; }
+    .redo { min-height: 38px; padding: 4px 12px; font-size: 14px; border-radius: 999px; }
   </style>
 </head>
 
@@ -501,7 +510,8 @@
       <div class="card ready">
         <h2><span class="badge">1</span>가사 만들기</h2>
         <p class="where">복사 → 제미나이 채팅에 붙여넣기 → 보내기</p>
-        <div class="prompt-box" id="lyricsPrompt"></div>
+        <textarea class="prompt-box" id="lyricsPrompt" spellcheck="false" aria-label="프롬프트 (고칠 수 있어요)"></textarea>
+        <div class="edit-row" data-for="lyricsPrompt"><span class="edit-hint">프롬프트를 직접 고칠 수 있어요</span><button type="button" class="redo" data-redo="lyricsPrompt" hidden>고른 내용으로 되돌리기</button></div>
         <div class="auto-only">
           <button class="primary make" type="button" id="makeLyrics" data-ic="pen-line">가사 바로 만들기</button>
           <div class="notice" id="lyricsNote" role="status" aria-live="polite"></div>
@@ -522,7 +532,8 @@
       <div class="card" id="musicCard">
         <h2><span class="badge">3</span>노래 만들기</h2>
         <p class="where">제미나이 새 채팅 → 음악 만들기 → 붙여넣기 → 보내기</p>
-        <div class="prompt-box" id="songPrompt"></div>
+        <textarea class="prompt-box" id="songPrompt" spellcheck="false" aria-label="프롬프트 (고칠 수 있어요)"></textarea>
+        <div class="edit-row" data-for="songPrompt"><span class="edit-hint">프롬프트를 직접 고칠 수 있어요</span><button type="button" class="redo" data-redo="songPrompt" hidden>고른 내용으로 되돌리기</button></div>
         <div class="auto-only">
           <div class="seg" role="radiogroup" aria-label="노래 길이">
             <label><input type="radio" name="songLen" value="full" checked> 전체 노래 (약 2분)</label>
@@ -544,7 +555,8 @@
       <div class="card" id="coverCard">
         <h2><span class="badge">4</span>앨범 커버 만들기 <small class="opt">선택</small></h2>
         <p class="where">제미나이 새 채팅 → 이미지 만들기 → 붙여넣기 → 보내기</p>
-        <div class="prompt-box" id="coverPrompt"></div>
+        <textarea class="prompt-box" id="coverPrompt" spellcheck="false" aria-label="프롬프트 (고칠 수 있어요)"></textarea>
+        <div class="edit-row" data-for="coverPrompt"><span class="edit-hint">프롬프트를 직접 고칠 수 있어요</span><button type="button" class="redo" data-redo="coverPrompt" hidden>고른 내용으로 되돌리기</button></div>
         <div class="auto-only">
           <button class="primary make" type="button" id="makeCover" data-ic="disc-3">커버 바로 만들기</button>
           <div class="notice" id="coverNote" role="status" aria-live="polite"></div>
@@ -978,19 +990,35 @@ ${lyrics}`;
     function buildCoverPrompt() {
       const mood = find('mood', state.mood);
       const art = find('art', state.art);
-      return `앨범 커버 이미지를 한 장 만들어 줘.
+      return `전문 일러스트레이터가 그린 것 같은 고급 앨범 커버 아트를 한 장 만들어 줘.
+음원 사이트에 올라가는 진짜 앨범 커버처럼 완성도 높게 그려 줘.
 
-[앨범 커버]
-- 1:1 정사각형 앨범 커버 한 장
-- 가운데 주인공: ${coverText()} (주인공을 가장 크게)
+[그림 내용]
+- 주인공: ${coverText()}
+- 주인공을 화면 가운데에 크게, 표정과 동작이 잘 보이게
 - 배경: ${sceneText()}
-- 대표 색: ${state.color} (배경은 ${state.color} 그라데이션, 같은 계열의 밝고 어두운 색으로)
-- 그림 스타일: ${art.text}
-- 빛과 분위기: ${mood.light}, ${state.mood} 느낌
-- 글자: 노래 제목 "${title()}"만 아래쪽에 크고 또렷하게 (한글이 정확하게)
-- 가수 이름이나 다른 글자, 영어는 커버에 넣지 마.
-- 그림은 가운데에 크게, 가장자리는 여백을 둬서 깔끔하게
-- 진짜 사람 얼굴이나 사진, 실제 가수, 브랜드 로고는 넣지 마.`;
+- 노래 분위기: ${state.style} 장르, ${state.mood} 느낌 (${mood.music})
+
+[그림 스타일]
+- ${art.text}
+- 고화질, 선명한 디테일, 풍부한 색감
+- 입체적인 빛과 그림자, ${mood.light}
+- 대표 색: ${state.color} (배경은 ${state.color} 계열 그라데이션, 포인트 색 1~2개 추가)
+- 반짝이는 빛, 작은 장식(별, 반짝이, 음표 등)으로 화면을 풍성하게
+
+[구도]
+- 1:1 정사각형
+- 주인공이 화면의 60% 정도를 차지하게
+- 가장자리는 깔끔하게, 글자 자리는 비워 두기
+
+[글자]
+- 노래 제목 "${title()}"만 아래쪽에 넣어 줘.
+- 앨범 커버 디자인처럼 세련되고 굵은 글씨, 그림과 어울리는 색, 한글 맞춤법 그대로 정확하게
+- 다른 글자, 가수 이름, 영어, 워터마크는 넣지 마.
+
+[하지 말 것]
+- 진짜 사람 얼굴이나 사진, 실제 가수, 유명 캐릭터, 브랜드 로고
+- 흐릿하거나 어두컴컴한 그림, 글자가 깨지거나 틀리는 것`;
     }
 
     /* ---------- render ---------- */
@@ -1025,14 +1053,28 @@ ${lyrics}`;
         <div><b>주인공</b><span>${escapeHtml(coverText())}</span></div>
         <div><b>배경</b><span>${escapeHtml(sceneText())}</span></div>`;
 
-      $('#lyricsPrompt').textContent = fixJosa(buildLyricsPrompt());
-      $('#songPrompt').textContent = fixJosa(buildSongPrompt());
-      $('#coverPrompt').textContent = fixJosa(buildCoverPrompt());
+      setPrompt('lyricsPrompt', fixJosa(buildLyricsPrompt()));
+      setPrompt('songPrompt', fixJosa(buildSongPrompt()));
+      setPrompt('coverPrompt', fixJosa(buildCoverPrompt()));
 
       const hasLyrics = lyricsInput.value.trim().length > 0;
       $('#lyricsCard').classList.toggle('ready', hasLyrics);
       $('#musicCard').classList.toggle('ready', hasLyrics);
       $('#songTip').style.display = hasLyrics ? 'none' : 'block';
+    }
+
+    const edited = {};
+    function setPrompt(id, text) {
+      if (edited[id]) return;
+      const el = $('#' + id);
+      if (el.value !== text) el.value = text;
+    }
+    function markEdited(id, on) {
+      edited[id] = on;
+      const row = document.querySelector(`.edit-row[data-for="${id}"]`);
+      row.classList.toggle('edited', on);
+      row.querySelector('.edit-hint').textContent = on ? '직접 고친 프롬프트예요 (위에서 골라도 안 바뀌어요)' : '프롬프트를 직접 고칠 수 있어요';
+      row.querySelector('.redo').hidden = !on;
     }
 
     function fixJosa(text) {
@@ -1232,7 +1274,7 @@ const lk=document.getElementById('like');lk.onclick=()=>lk.classList.toggle('on'
 
     /* ---------- AI 바로 만들기 (중계 서버) ---------- */
     const SERVER_URL = 'https://cheongwon-song.ffdan123.workers.dev';
-    const LIMITS = { lyrics: 5, song: 2, cover: 2 };
+    const LIMITS = { lyrics: 5, song: 5, cover: 5 };
     const store = {
       get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
       set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 안 돼도 괜찮아요 */ } }
@@ -1279,28 +1321,41 @@ const lk=document.getElementById('like');lk.onclick=()=>lk.classList.toggle('on'
 
     const peek = (json) => { try { return JSON.stringify(json).replace(/"data":"[^"]{40,}"/g, '"data":"…"').slice(0, 300); } catch (e) { return ''; } };
 
-    async function callServer(path, body) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 240000);
-      try {
-        const res = await fetch(SERVER_URL.replace(/\/$/, '') + path, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Class-Code': $('#classCode').value.trim() },
-          body: JSON.stringify(body),
-          signal: ctrl.signal
-        });
-        const text = await res.text();
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    async function callServer(path, body, onWait) {
+      const waits = [8000, 15000, 25000];
+      for (let attempt = 0; ; attempt++) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 240000);
+        let res, text;
+        try {
+          res = await fetch(SERVER_URL.replace(/\/$/, '') + path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Class-Code': $('#classCode').value.trim() },
+            body: JSON.stringify(body),
+            signal: ctrl.signal
+          });
+          text = await res.text();
+        } catch (e) {
+          clearTimeout(timer);
+          if (e.name === 'AbortError') throw new Error('시간이 너무 오래 걸렸어요. 잠시 뒤 다시 해 보세요.');
+          if (attempt < waits.length) { if (onWait) onWait(attempt + 1); await sleep(waits[attempt]); continue; }
+          throw new Error('인터넷 연결을 확인해 주세요.');
+        }
+        clearTimeout(timer);
         let json = null; try { json = JSON.parse(text); } catch (e) { /* 아래에서 처리 */ }
+        if ((res.status === 429 || res.status === 503 || res.status === 500) && attempt < waits.length) {
+          if (onWait) onWait(attempt + 1);
+          await sleep(waits[attempt]);
+          continue;
+        }
         if (!res.ok) {
           const msg = (json && (json.error && (json.error.message || json.error))) || `서버 오류 (${res.status})`;
           throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
         }
         if (!json) throw new Error('응답을 읽을 수 없어요');
         return json;
-      } catch (e) {
-        if (e.name === 'AbortError') throw new Error('시간이 너무 오래 걸렸어요. 잠시 뒤 다시 해 보세요.');
-        throw e;
-      } finally { clearTimeout(timer); }
+      }
     }
 
     async function runMake(kind, note, waitText, work) {
@@ -1330,7 +1385,7 @@ const lk=document.getElementById('like');lk.onclick=()=>lk.classList.toggle('on'
     $('#makeLyrics').addEventListener('click', () => {
       const note = $('#lyricsNote');
       runMake('lyrics', note, '가사를 쓰고 있어요... (10초 정도)', async () => {
-        const json = await callServer('/lyrics', { prompt: $('#lyricsPrompt').textContent });
+        const json = await callServer('/lyrics', { prompt: $('#lyricsPrompt').value }, (n) => { note.style.color = ''; note.textContent = `친구들이 많이 쓰고 있어서 잠시 기다려요... (${n}/3)`; });
         const text = findText(json).replace(/```/g, '').trim();
         if (!text) throw new Error('가사를 찾지 못했어요. (응답: ' + peek(json) + ')');
         lyricsInput.value = text;
@@ -1345,7 +1400,7 @@ const lk=document.getElementById('like');lk.onclick=()=>lk.classList.toggle('on'
       if (!lyricsInput.value.trim()) { note.style.color = '#c2185b'; note.textContent = '2번 칸에 가사를 먼저 넣어 주세요.'; return; }
       const full = document.querySelector('input[name="songLen"]:checked').value === 'full';
       runMake('song', note, '노래를 만들고 있어요... (1~2분 걸려요)', async () => {
-        const json = await callServer('/song', { prompt: $('#songPrompt').textContent, full });
+        const json = await callServer('/song', { prompt: $('#songPrompt').value, full }, (n) => { note.style.color = ''; note.textContent = `친구들이 많이 쓰고 있어서 잠시 기다려요... (${n}/3)`; });
         const media = findMedia(json, 'audio');
         if (!media) throw new Error('노래가 나오지 않았어요. (응답: ' + peek(json) + ')');
         const mime = media.mime || 'audio/mpeg';
@@ -1362,7 +1417,7 @@ const lk=document.getElementById('like');lk.onclick=()=>lk.classList.toggle('on'
     $('#makeCover').addEventListener('click', () => {
       const note = $('#coverNote');
       runMake('cover', note, '커버를 그리고 있어요... (20초 정도)', async () => {
-        const json = await callServer('/cover', { prompt: $('#coverPrompt').textContent });
+        const json = await callServer('/cover', { prompt: $('#coverPrompt').value }, (n) => { note.style.color = ''; note.textContent = `친구들이 많이 쓰고 있어서 잠시 기다려요... (${n}/3)`; });
         const media = findMedia(json, 'image');
         if (!media) throw new Error('그림이 나오지 않았어요. (응답: ' + peek(json) + ')');
         album.cover = `data:${media.mime || 'image/png'};base64,${media.data}`;
@@ -1394,11 +1449,16 @@ const lk=document.getElementById('like');lk.onclick=()=>lk.classList.toggle('on'
     bindInput('#customCover', 'customCover', '');
     bindInput('#customScene', 'customScene', '');
     lyricsInput.addEventListener('input', () => { clearNotices(); render(); });
+    ['lyricsPrompt', 'songPrompt', 'coverPrompt'].forEach((id) => {
+      $('#' + id).addEventListener('input', () => markEdited(id, true));
+    });
+    document.querySelectorAll('[data-redo]').forEach((b) => b.addEventListener('click', () => { markEdited(b.dataset.redo, false); render(); }));
 
     document.querySelectorAll('[data-copy]').forEach((button) => {
       button.addEventListener('click', async () => {
         const id = button.dataset.copy;
-        await copyText($('#' + id).textContent);
+        const el = $('#' + id);
+        await copyText(el.value !== undefined ? el.value : el.textContent);
         clearNotices();
         document.querySelector(`[data-notice="${id}"]`).textContent = '복사했어요! 제미나이에 붙여넣어요.';
       });
@@ -1413,6 +1473,7 @@ const lk=document.getElementById('like');lk.onclick=()=>lk.classList.toggle('on'
       ['#coverFile', '#songFile'].forEach((id) => { $(id).value = ''; });
       $('#coverName').textContent = '아직 없어요'; $('#songName').textContent = '아직 없어요';
       $('#coverPick').classList.remove('done'); $('#songPick').classList.remove('done'); $('#albumCard').classList.remove('ready');
+      ['lyricsPrompt', 'songPrompt', 'coverPrompt'].forEach((id) => markEdited(id, false));
       clearNotices();
       render();
     });
