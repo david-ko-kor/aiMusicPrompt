@@ -1265,12 +1265,19 @@ const lk=document.getElementById('like');lk.onclick=()=>lk.classList.toggle('on'
 
     function findText(json) {
       if (typeof json.output_text === 'string' && json.output_text.trim()) return json.output_text;
-      const out = [];
-      (json.steps || []).filter((st) => st.type === 'model_output').forEach((st) => (st.content || []).forEach((c) => { if (c.type === 'text' && c.text) out.push(c.text); }));
-      if (out.length) return out.join('\n');
-      const parts = (((json.candidates || [])[0] || {}).content || {}).parts || [];
-      return parts.map((x) => x.text || '').join('');
+      const found = [];
+      (function walk(node, key) {
+        if (typeof node === 'string') { if ((key === 'text' || key === 'output_text' || key === 'outputText') && node.trim()) found.push(node); return; }
+        if (!node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach((x) => walk(x, key)); return; }
+        if (node.type === 'thought' || node.type === 'user_input') return;
+        Object.entries(node).forEach(([k, v]) => walk(v, k));
+      })(json, '');
+      found.sort((x, y) => y.length - x.length);
+      return found[0] || '';
     }
+
+    const peek = (json) => { try { return JSON.stringify(json).replace(/"data":"[^"]{40,}"/g, '"data":"…"').slice(0, 300); } catch (e) { return ''; } };
 
     async function callServer(path, body) {
       const ctrl = new AbortController();
@@ -1325,7 +1332,7 @@ const lk=document.getElementById('like');lk.onclick=()=>lk.classList.toggle('on'
       runMake('lyrics', note, '가사를 쓰고 있어요... (10초 정도)', async () => {
         const json = await callServer('/lyrics', { prompt: $('#lyricsPrompt').textContent });
         const text = findText(json).replace(/```/g, '').trim();
-        if (!text) throw new Error('가사가 비어 있어요. 다시 눌러 보세요.');
+        if (!text) throw new Error('가사를 찾지 못했어요. (응답: ' + peek(json) + ')');
         lyricsInput.value = text;
         render();
         note.textContent = '가사가 2번 칸에 들어갔어요! 읽어 보고 고쳐도 돼요.';
@@ -1340,7 +1347,7 @@ const lk=document.getElementById('like');lk.onclick=()=>lk.classList.toggle('on'
       runMake('song', note, '노래를 만들고 있어요... (1~2분 걸려요)', async () => {
         const json = await callServer('/song', { prompt: $('#songPrompt').textContent, full });
         const media = findMedia(json, 'audio');
-        if (!media) throw new Error('노래가 나오지 않았어요. 가사를 조금 고쳐서 다시 해 보세요.');
+        if (!media) throw new Error('노래가 나오지 않았어요. (응답: ' + peek(json) + ')');
         const mime = media.mime || 'audio/mpeg';
         album.song = `data:${mime};base64,${media.data}`; album.songType = mime; album.frameCover = null;
         const url = dataUrlToBlobUrl(album.song);
@@ -1357,7 +1364,7 @@ const lk=document.getElementById('like');lk.onclick=()=>lk.classList.toggle('on'
       runMake('cover', note, '커버를 그리고 있어요... (20초 정도)', async () => {
         const json = await callServer('/cover', { prompt: $('#coverPrompt').textContent });
         const media = findMedia(json, 'image');
-        if (!media) throw new Error('그림이 나오지 않았어요. 주인공을 조금 바꿔서 다시 해 보세요.');
+        if (!media) throw new Error('그림이 나오지 않았어요. (응답: ' + peek(json) + ')');
         album.cover = `data:${media.mime || 'image/png'};base64,${media.data}`;
         const url = dataUrlToBlobUrl(album.cover);
         const img = $('#coverImg'); img.src = url; img.hidden = false;
