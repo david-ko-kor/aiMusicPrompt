@@ -536,8 +536,8 @@
         <div class="edit-row" data-for="songPrompt"><span class="edit-hint">프롬프트를 직접 고칠 수 있어요</span><button type="button" class="redo" data-redo="songPrompt" hidden>고른 내용으로 되돌리기</button></div>
         <div class="auto-only">
           <div class="seg" role="radiogroup" aria-label="노래 길이">
-            <label><input type="radio" name="songLen" value="full" checked> 전체 노래 (약 2분)</label>
-            <label><input type="radio" name="songLen" value="clip"> 짧은 노래 (30초)</label>
+            <label><input type="radio" name="songLen" value="clip" checked> 짧은 노래 (30초)</label>
+            <label><input type="radio" name="songLen" value="full"> 전체 노래 (마음에 들 때)</label>
           </div>
           <button class="primary make" type="button" id="makeSong" data-ic="music">노래 바로 만들기</button>
           <div class="notice" id="songNote" role="status" aria-live="polite"></div>
@@ -952,12 +952,10 @@ ${len().parts.map(([n, c]) => `[${n}]\n(${c}줄)`).join('\n\n')}`;
       const ms = MORE.style[state.style];
       const mm = MORE.mood[state.mood];
       const lyrics = lyricsInput.value.trim() || '(여기에 2번 칸의 가사가 들어가요)';
-      return `새 노래(음악 트랙)를 한 곡 만들어 줘. 이미지는 만들지 마.
-앞에서 만든 노래와 상관없는 완전히 새로운 곡이야. 아래 가사로 한국어 노래를 만들어 줘.
+      return `아래 가사로 한국어 노래를 한 곡 만들어 줘.
 
 [곡 정보]
 - 노래 제목: ${title()}
-- 가수 이름: "${state.studentName}"
 - 장르: ${state.style}
 - 빠르기: 약 ${style.bpm} BPM
 - 조성: ${mm.key}
@@ -981,9 +979,19 @@ ${songOrder(ms)}
 [주의]
 - 가사는 바꾸거나 빼지 말고 그대로 불러 줘.
 - [Verse], [Chorus] 같은 대괄호 줄과 제목 줄은 부르지 마.
-- 실제 가수의 목소리나 노래를 흉내 내지 마.
 
 [가사]
+${lyrics}`;
+    }
+
+    function simpleSongPrompt() {
+      const style = find('style', state.style);
+      const mood = find('mood', state.mood);
+      const lyrics = lyricsInput.value.trim()
+        .split('\n').filter(l => !/^\s*\[.*\]\s*$/.test(l)).join('\n');
+      return `Korean pop song. Genre: ${state.style}, about ${style.bpm} BPM, ${state.mood} mood, ${mood.music}. Instruments: ${style.sound}. Clear Korean vocals.
+
+Lyrics:
 ${lyrics}`;
     }
 
@@ -1274,7 +1282,7 @@ const lk=document.getElementById('like');lk.onclick=()=>lk.classList.toggle('on'
 
     /* ---------- AI 바로 만들기 (중계 서버) ---------- */
     const SERVER_URL = 'https://cheongwon-song.ffdan123.workers.dev';
-    const LIMITS = { lyrics: 5, song: 5, cover: 5 };
+    const LIMITS = { lyrics: 3, song: 3, cover: 3 };
     const store = {
       get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
       set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 안 돼도 괜찮아요 */ } }
@@ -1400,7 +1408,21 @@ const lk=document.getElementById('like');lk.onclick=()=>lk.classList.toggle('on'
       if (!lyricsInput.value.trim()) { note.style.color = '#c2185b'; note.textContent = '2번 칸에 가사를 먼저 넣어 주세요.'; return; }
       const full = document.querySelector('input[name="songLen"]:checked').value === 'full';
       runMake('song', note, '노래를 만들고 있어요... (1~2분 걸려요)', async () => {
-        const json = await callServer('/song', { prompt: $('#songPrompt').value, full }, (n) => { note.style.color = ''; note.textContent = `친구들이 많이 쓰고 있어서 잠시 기다려요... (${n}/3)`; });
+        const wait = (n) => { note.style.color = ''; note.textContent = `친구들이 많이 쓰고 있어서 잠시 기다려요... (${n}/3)`; };
+        let json;
+        try {
+          json = await callServer('/song', { prompt: $('#songPrompt').value, full }, wait);
+        } catch (e) {
+          if (!/blocked|sensitive|prohibited|safety/i.test(e.message)) throw e;
+          // 막히면 가사와 음악 정보만 담은 짧은 프롬프트로 한 번 더 시도
+          note.textContent = '표현을 조금 바꿔서 다시 만들고 있어요...';
+          try {
+            json = await callServer('/song', { prompt: simpleSongPrompt(), full }, wait);
+          } catch (e2) {
+            if (!/blocked|sensitive|prohibited|safety/i.test(e2.message)) throw e2;
+            throw new Error('AI가 가사 속 어떤 단어를 막았어요. 사람 이름, 실제 가수나 노래 제목, 거친 말이 있으면 2번 칸 가사를 조금 고쳐서 다시 해 보세요. (횟수는 줄지 않았어요)');
+          }
+        }
         const media = findMedia(json, 'audio');
         if (!media) throw new Error('노래가 나오지 않았어요. (응답: ' + peek(json) + ')');
         const mime = media.mime || 'audio/mpeg';
